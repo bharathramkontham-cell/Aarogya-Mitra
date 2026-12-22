@@ -9,8 +9,6 @@ import {
 } from './refill';
 import type { DoseLog, Medication, MedicationSchedule } from './types';
 
-const NOW = '2026-10-04';
-
 function log(id: string, date: string, state: DoseLog['state']): DoseLog {
   return {
     id,

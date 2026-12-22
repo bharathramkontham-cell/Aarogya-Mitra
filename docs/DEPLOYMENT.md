@@ -16,34 +16,38 @@ Beginner-friendly, in order. Never commit real keys — only `.env.example` plac
    1. `supabase/migrations/0001_schema_rls.sql`
    2. `supabase/migrations/0002_rpc_functions.sql`
    3. `supabase/migrations/0003_seed_and_reminder_queue.sql`
+   4. `supabase/migrations/0004_doctor_access_and_prescriptions.sql`
 5. Then verify security: run `supabase/tests/rls_tests.sql` in the same SQL editor — it prints PASS per check or raises an error naming the violated property. Record results in docs/TEST_RESULTS.md §2.
 6. **Backup check:** enable daily backups on a paid plan (or set a `pg_dump` cron you own). Confirm you can list and restore a backup before going live. Check weekly.
 
 ## 3. Vercel hosting
 
-7. Push the repository to GitHub (repo structure below).
-8. In Vercel: **New Project → import the GitHub repo**.
+7. Push the repository to GitHub.
+8. In Vercel, choose **New Project → Import Git Repository** and select `Aarogya-Mitra`.
    - Framework preset: **Vite**
-   - Root directory: `aarogya-mitra` (the app lives in this subfolder)
-9. Add project environment variables in Vercel (Production + Preview):
+   - Root directory: leave it at the repository root (`.`). `package.json`, `index.html`, and `vercel.json` are all at the root.
+   - Build command: `npm run build`
+   - Output directory: `dist`
+9. To use the real Supabase backend, add these environment variables in Vercel (Production + Preview):
 
    | Name | Value |
    | --- | --- |
    | `VITE_SUPABASE_URL` | `https://your-ref.supabase.co` |
    | `VITE_SUPABASE_ANON_KEY` | anon key from step 3 |
 
-   Values in `.env.example` document all names; nothing real is stored in the repo.
-10. Deploy. `vercel.json` already provides SPA rewrites so deep links like `/app/medications` serve the app.
+   Values in `.env.example` document all names; nothing real is stored in the repo. Without these values, the site runs in demo mode with fictional data saved in the browser.
+10. Optional local AI support needs no API key or paid AI service. The first opted-in question downloads the quantized [SmolLM2-360M-Instruct model](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) (Apache-2.0) from Hugging Face to the user's browser (about 275–390 MB); prompts remain on-device. The small English-only model may make mistakes. Users can skip the download and still use app navigation and local schedule summaries.
+11. Deploy. `vercel.json` already provides SPA rewrites so deep links like `/app/medications` serve the app.
 
 ## 4. Auth settings (Supabase)
 
-11. **Authentication → URL Configuration:** set Site URL to the Vercel domain; add redirect `https://your-domain/**` (and the Pages/preview domain).
-12. For real verification/reset e-mails: configure SMTP (Authentication → SMTP) using your own provider account. Until then the UI states honestly that e-mail features need SMTP.
+12. **Authentication → URL Configuration:** set Site URL to the Vercel domain; add redirect `https://your-domain/**` (and the Pages/preview domain).
+13. For real verification/reset e-mails: configure SMTP (Authentication → SMTP) using your own provider account. Until then the UI states honestly that e-mail features need SMTP.
 
 ## 5. Optional reminders (server-side)
 
-13. **Browser notifications:** client-side, no infra. The service worker `public/sw.js` shows only generic text (no medicine names).
-14. **Scheduled server reminders (optional):**
+14. **Browser notifications:** client-side, no infra. The service worker `public/sw.js` shows only generic text (no medicine names).
+15. **Scheduled server reminders (optional):**
     - Deploy the Edge Function: `supabase functions deploy send-reminders --no-verify-jwt` (it uses the anon key + service role from platform env).
     - Schedule: Database → Cron, daily `0 * * * *` hourly:
       `select net.http_post(url := 'https://your-ref.functions.supabase.co/send-reminders', headers := '{"Authorization":"Bearer <service_role>"}'::jsonb);`
@@ -64,12 +68,9 @@ Beginner-friendly, in order. Never commit real keys — only `.env.example` plac
 - [ ] Add medication → safety gate blocks schedule generation until confirmed.
 - [ ] Log a dose; refill numbers update; export CSV downloads.
 - [ ] Invite caregiver (second fictional account) → scopes → accept → visible only in-scoped data → revoke → caregiver instantly blocked.
+- [ ] Patient profile → generate one-use code → doctor links → doctor creates prescription → patient sees it and records a dose.
 - [ ] `psql -f supabase/tests/rls_tests.sql` → all PASS re-run on production DB.
 
-## Repository shape for GitHub push
+## Repository shape
 
-```
-github-repo/
-  .github/workflows/aarogya-mitra-ci.yml   ← CI (lint, typecheck, unit, build, e2e)
-  aarogya-mitra/                            ← the application (described in README.md)
-```
+The application is the repository root. `package.json`, `vercel.json`, `index.html`, `src/`, `public/`, and `.github/workflows/ci.yml` are at the top level.

@@ -48,6 +48,15 @@ describe('bundleToCsv', () => {
     const csv = bundleToCsv({ generated_at: '', categories: ['profile'], data: { profile: [] } });
     expect(csv).toContain('(no records)');
   });
+
+  it('serializes object fields such as prescription dose logs as JSON', () => {
+    const csv = bundleToCsv({
+      generated_at: '',
+      categories: ['prescription_items'],
+      data: { prescription_items: [{ taken_log: { '2026-10-30|09:00': 'taken' } }] },
+    });
+    expect(csv).toContain('"{""2026-10-30|09:00"":""taken""}"');
+  });
 });
 
 describe('health-log redaction', () => {

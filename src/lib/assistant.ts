@@ -6,6 +6,9 @@
 export const SAFETY_BOUNDARY =
   'This assistant only explains how to use Aarogya Mitra. It cannot diagnose, prescribe, recommend medicine changes, discuss interactions, or advise about taking or skipping doses. Ask your doctor or pharmacist.';
 
+export const URGENT_SAFETY_BOUNDARY =
+  'I cannot provide emergency care. If you may be in immediate danger, contact your local emergency service or a trusted person now.';
+
 export interface AssistantIntent {
   key: string;
   patterns: RegExp[];
@@ -81,15 +84,28 @@ const PROHIBITED: RegExp[] = [
   /\bprescrib/i,
   /what (medicine|drug|dose|dosage) should/i,
   /should i (take|skip|stop|double|increase|reduce)/i,
+  /\b(?:can|should|may|could)\s+i\b.{0,50}\b(?:take|use|stop|skip|combine|mix|start|change|adjust|discontinue|increase|decrease)\b/i,
+  /\b(?:best|which|what|recommend|suggest)\b.{0,60}\b(?:medicine|medication|drug|tablet|pill|dose|dosage|treatment|supplement)\b/i,
+  /\b(?:is|are)\b.{0,40}\b(?:medicine|medication|drug|tablet|pill)\b.{0,40}\b(?:safe|okay|ok|working|effective|normal)\b/i,
   /interaction/i,
   /replace.*(medicine|tablet)/i,
   /which (tablet|tablet brand|medicine) (is |for )/i,
   /extra dose|missing dose|booster/i,
   /am i (sick|unwell)|what (disease|illness)/i,
+  /\b(?:symptom|symptoms|side effects?|treatment|cure|test results?|lab results?)\b/i,
+  /\b(?:what|which|how|can|should|is|are)\b.{0,80}\b(?:pain|fever|rash|dizzy|nausea|blood pressure|blood sugar)\b/i,
 ];
 
+const URGENT: RegExp[] = [
+  /\b(?:chest pain|can't breathe|cannot breathe|trouble breathing|severe bleeding|unconscious|stroke|overdose|suicid(?:e|al)|self[- ]harm|hurt myself|kill myself)\b/i,
+];
+
+export function isUrgentQuery(text: string): boolean {
+  return URGENT.some((re) => re.test(text));
+}
+
 export function isProhibitedQuery(text: string): boolean {
-  return PROHIBITED.some((re) => re.test(text));
+  return isUrgentQuery(text) || PROHIBITED.some((re) => re.test(text));
 }
 
 export function findIntent(text: string): AssistantIntent | null {
@@ -123,6 +139,9 @@ export interface AssistantReply {
 }
 
 export function askAssistant(query: string, schedule: ScheduleSummaryInput[], tz: string): AssistantReply {
+  if (isUrgentQuery(query)) {
+    return { text: URGENT_SAFETY_BOUNDARY, refused: true };
+  }
   if (isProhibitedQuery(query)) {
     return { text: SAFETY_BOUNDARY, refused: true };
   }

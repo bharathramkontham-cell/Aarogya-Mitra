@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 export function Logo({ className = '' }: { className?: string }) {
@@ -43,7 +42,8 @@ export function Logo({ className = '' }: { className?: string }) {
             d="M8 7h8M9.5 6.2h5"
           />
         </svg>
-      </span>        <span className="inline-flex flex-col tracking-tight app-logo-telegu">
+      </span>
+      <span className="inline-flex flex-col tracking-tight">
         <span className="text-xl leading-none text-blue-700">
           ఆరోగ్య మిత్ర
         </span>

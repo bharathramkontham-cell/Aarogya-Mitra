@@ -32,6 +32,17 @@ export const UNCLEAR_WARNING =
 export const NOT_MEDICAL_ADVICE =
   'Aarogya Mitra is a reminder and tracking tool. It does not provide medical advice or replace a pharmacist or clinician.';
 
+export function frequencyPerDayFromLabel(value: string): number {
+  const numeric = Number.parseInt(value, 10);
+  if (Number.isFinite(numeric) && numeric > 0) return numeric;
+  const normalized = value.trim().toLowerCase();
+  if (/\b(once|one)\b/.test(normalized)) return 1;
+  if (/\b(twice|two)\b/.test(normalized)) return 2;
+  if (/\b(three|thrice)\b/.test(normalized)) return 3;
+  if (/\bfour\b/.test(normalized)) return 4;
+  return 0;
+}
+
 const CONTRADICTION_PAIRS: Array<[RegExp, RegExp, string]> = [
   [/once daily|once a day|\b1x\b/i, /twice daily|twice a day|2 times|\b2x\b/i, 'Directions seem to say both "once daily" and "twice daily". Re-read the label and correct the frequency.'],
   [/morning only/i, /at night|evening/i, 'Directions mention both "morning only" and a night/evening dose. Clarify the timing on the label.'],
@@ -44,7 +55,7 @@ export function validateMedicationInput(input: MedicationInputLike): SafetyCheck
   const strength = (input.strength ?? '').trim();
   const route = (input.route ?? '').trim();
   const directions = (input.directions ?? '').trim();
-  const freq = (input.frequencyPerDay ?? (parseFloat(input.doseFrequency ?? '') || 0)) || 0;
+  const freq = input.frequencyPerDay ?? frequencyPerDayFromLabel(input.doseFrequency ?? '');
 
   if (!name) flags.push({ field: 'name', message: 'Medicine name is missing. Copy it exactly as written on the prescription.', level: 'missing' });
   if (!strength) flags.push({ field: 'strength', message: 'Strength is missing (e.g. mg per tablet). Check the label.', level: 'missing' });
@@ -60,6 +71,9 @@ export function validateMedicationInput(input: MedicationInputLike): SafetyCheck
       level: 'contradiction',
     });
   }
+  if (input.scheduleTimes?.some((time) => !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) {
+    flags.push({ field: 'scheduleTimes', message: 'Enter each dose time in 24-hour HH:MM format, separated by commas.', level: 'unclear' });
+  }
 
   for (const [a, b, msg] of CONTRADICTION_PAIRS) {
     if (directions && a.test(directions) && b.test(directions)) {
@@ -72,9 +86,6 @@ export function validateMedicationInput(input: MedicationInputLike): SafetyCheck
   }
   if (input.quantitySupplied !== undefined && (Number(input.quantitySupplied) < 0 || Number(input.quantitySupplied) === 0)) {
     flags.push({ field: 'quantitySupplied', message: 'Quantity supplied must be a positive number. Zero or negative is invalid.', level: 'contradiction' });
-  }
-  if (input.quantitySupplied !== undefined && Number(input.quantitySupplied) < 0) {
-    flags.push({ field: 'quantitySupplied', message: 'Quantity supplied cannot be negative.', level: 'contradiction' });
   }
   if (input.refillThreshold !== undefined && Number(input.refillThreshold) < 0) {
     flags.push({ field: 'refillThreshold', message: 'Refill threshold cannot be negative.', level: 'contradiction' });

@@ -10,7 +10,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { DemoBackend } from './demoBackend';
 import { DEMO_PASSWORD } from './demoSeed';
-import type { Medication } from './types';
+import type { DoctorPrescription, Medication, PrescriptionItem } from './types';
 
 const PATIENT_A = 'a.patient@demo.local';
 const PATIENT_B = 'b.patient@demo.local';
@@ -76,10 +76,87 @@ describe('DemoBackend permissions', () => {
     const cg = await backend.signIn('caregiver.demo@example.com', PASSWORD);
     expect(cg.user.role).toBe('caregiver');
     await backend.signOut();
+    const doctor = await backend.signIn('doctor.demo@example.com', PASSWORD);
+    expect(doctor.user.role).toBe('doctor');
+    await backend.signOut();
   });
 
   it('rejects wrong credentials', async () => {
     await expect(backend.signIn('patient.demo@example.com', 'wrong')).rejects.toThrow();
+  });
+
+  it('uses patient access codes once and completes the doctor prescription flow', async () => {
+    await backend.signIn(PATIENT_A, PASSWORD);
+    const staleCode = await backend.generatePatientAccessCode(idA);
+    const currentCode = await backend.generatePatientAccessCode(idA);
+    expect(currentCode.code).toMatch(/^[A-HJ-NP-Z2-9]{10}$/);
+    expect(Date.parse(currentCode.expires_at)).toBeGreaterThan(Date.now());
+    const expiredCode = await backend.generatePatientAccessCode(idA);
+    await backend.signOut();
+
+    const doctorSession = await backend.signIn('doctor.demo@example.com', PASSWORD);
+    const doctor = await backend.getDoctor(doctorSession.user.id);
+    expect(doctor).not.toBeNull();
+    await expect(backend.linkPatientByCode(doctorSession.user.id, staleCode.code)).rejects.toThrow(/invalid or expired/i);
+    await expect(backend.linkPatientByCode(doctorSession.user.id, currentCode.code)).rejects.toThrow(/invalid or expired/i);
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 11 * 60 * 1000);
+    try {
+      await expect(backend.linkPatientByCode(doctorSession.user.id, expiredCode.code)).rejects.toThrow(/invalid or expired/i);
+    } finally {
+      nowSpy.mockRestore();
+    }
+    const link = await backend.linkPatientByCode(doctorSession.user.id, expiredCode.code);
+    expect(link.patient_id).toBe(idA);
+    await expect(backend.linkPatientByCode(doctorSession.user.id, expiredCode.code)).rejects.toThrow(/invalid or expired/i);
+    await expect(backend.listDoctorLinks(doctorSession.user.id)).resolves.toEqual([
+      expect.objectContaining({ patient_id: idA, patient_name: 'A', patient_email: PATIENT_A }),
+    ]);
+
+    const prescription: DoctorPrescription = {
+      id: `pres-${crypto.randomUUID()}`,
+      doctor_id: doctor!.id,
+      patient_id: idA,
+      diagnosis: 'Test diagnosis',
+      advice: 'Test advice',
+      food_advice: '',
+      follow_up_date: null,
+      follow_up_time: null,
+      follow_up_notes: '',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    const item: PrescriptionItem = {
+      id: `item-${crypto.randomUUID()}`,
+      prescription_id: prescription.id,
+      medicine_name: 'Test medicine',
+      strength: '10 mg',
+      form: 'Tablet',
+      dose: '1',
+      frequency_per_day: 1,
+      times: ['09:00'],
+      food_timing: 'after_food',
+      food_instructions: '',
+      duration_days: 5,
+      instructions: '',
+      start_date: new Date().toISOString().slice(0, 10),
+      taken_log: {},
+    };
+    await backend.createPrescription(prescription, [item]);
+    await backend.signOut();
+
+    await backend.signIn(PATIENT_A, PASSWORD);
+    const prescriptions = await backend.listPatientPrescriptions(idA);
+    expect(prescriptions).toEqual([
+      expect.objectContaining({
+        id: prescription.id,
+        doctor_name: doctor!.full_name,
+        items: [expect.objectContaining({ id: item.id, medicine_name: item.medicine_name })],
+      }),
+    ]);
+    await backend.markPrescriptionDose(idA, prescription.id, item.id, '2026-10-30|09:00', 'taken');
+    const updated = await backend.listPatientPrescriptions(idA);
+    expect(updated[0].items[0].taken_log['2026-10-30|09:00']).toBe('taken');
+    await backend.signOut();
   });
 
   it('T1: patient A cannot read or edit patient B data', async () => {
@@ -208,8 +285,8 @@ describe('DemoBackend permissions', () => {
     await backend.signOut();
   });
 
-  it('demo data reset reseeds fictional providers', () => {
-    expect(backend.listProvidersDemo()).resolves.toHaveLength(6);
+  it('demo data reset reseeds fictional providers', async () => {
+    await expect(backend.listProvidersDemo()).resolves.toHaveLength(6);
   });
 
   it('error logs do not leak medication details', async () => {

@@ -8,6 +8,7 @@ This is a **student proof of concept**, not a medical device and not a replaceme
 
 ## Quick links
 
+- [Live app](https://aarogya-mitra-ten.vercel.app)
 - [Docs index](./docs/README.md)
 - [Requirements](./docs/REQUIREMENTS.md)
 - [Safety & Privacy](./docs/SAFETY_AND_PRIVACY.md)
@@ -24,6 +25,8 @@ The app ships with fictional demo accounts so you can explore the patient, careg
 - Doctor: `doctor.demo@example.com` / `Password123!`
 
 These accounts are only used for demonstration and testing.
+
+Patients can generate a one-use, 10-minute access code from their profile for a doctor to link with them and create prescriptions. Medicine-name suggestions are common generic examples only; always use the exact name and directions on the prescription.
 
 ## Local setup
 
@@ -46,7 +49,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Then open http://localhost:5174 in your browser.
+Then open http://localhost:5173 in your browser.
 
 Useful commands:
 
@@ -66,6 +69,7 @@ npm run test:e2e     # Playwright end-to-end tests (requires a running app)
 - **Backend (real Supabase)**: when configured, the app swaps to `src/lib/supabaseBackend.ts`. Row Level Security (RLS) is the source of truth for permissions.
 - **Database**: Supabase Postgres migrations in `supabase/migrations/`, with RLS policies, helper RPC functions, and a reminder-sending Edge Function.
 - **Hosting**: Vercel, configured via `vercel.json`.
+- **Optional AI support**: local, English-only SmolLM2-360M-Instruct model for app help and brief non-medical encouragement. No paid API or key; first use downloads about 275–390 MB to the browser. Prompts stay on-device.
 
 ## Repo layout
 
@@ -105,7 +109,8 @@ aarogya-mitra/                 ← this is also the Git and Vercel root
 
   supabase/                     ← BACKEND (Postgres + RLS + Edge Function)
     migrations/                 0001_schema_rls.sql, 0002_rpc_functions.sql,
-                                 0003_seed_and_reminder_queue.sql
+                                 0003_seed_and_reminder_queue.sql,
+                                 0004_doctor_access_and_prescriptions.sql
     functions/send-reminders/   Deno Edge Function (duplicate-proof cron)
     tests/                      rls_tests.sql, migration_structure.test.ts
 
@@ -115,22 +120,14 @@ aarogya-mitra/                 ← this is also the Git and Vercel root
   scripts/                      setup-repo-index.mjs, REPO_INDEX.md
 ```
 
-## Pushing to GitHub
+## Repository structure
 
-This repository should be set up so that `aarogya-mitra/` is the repo root. That means `.github/workflows/ci.yml`, `vercel.json`, `package.json`, `index.html`, `public/sw.js`, and the `src/`, `supabase/`, `e2e/`, `docs/`, and `scripts/` folders all live at the top level, not inside an extra subfolder.
+The application is already at the repository root. Keep `.github/workflows/ci.yml`, `vercel.json`, `package.json`, `index.html`, `public/sw.js`, and the `src/`, `supabase/`, `e2e/`, `docs/`, and `scripts/` folders at the top level.
 
 ```bash
-# First-time setup
+# Clone the project
 git clone https://github.com/bharathramkontham-cell/Aarogya-Mitra.git
 cd Aarogya-Mitra
-
-# Make sure the contents of the aarogya-mitra/ folder are at this repo root.
-# If you still have them inside an extra folder, move them up:
-# mv aarogya-mitra/* . && rmdir aarogya-mitra
-
-git add .
-git commit -m "Add complete Aarogya Mitra codebase"
-git push -u origin main
 ```
 
 ## Privacy note
@@ -138,6 +135,8 @@ git push -u origin main
 - Never commit real API keys, database credentials, or real patient data.
 - Real environment values live in `.env.local` or in your Git-ignored project secrets, and are referenced only from `.env.example` as placeholders.
 - Error logging redacts health information.
+- Optional local AI support requires consent before model download/inference; do not enter health details or personal identifiers. Medical questions are refused and schedules remain on-device.
+- Optional prescription-image OCR runs in the browser; the image is not uploaded or saved. The English OCR engine and language data are fetched from jsDelivr when needed. Verify every extracted field against the prescription label; schedules still require confirmation.
 
 ## License
 

@@ -38,7 +38,7 @@ const badgeTones: Record<string, string> = {
   blue: 'bg-primary-50 text-primary-800 border-primary-200',
   teal: 'bg-teal-50 text-teal-700 border-teal-100',
   green: 'bg-success-50 text-success-700 border-success-100',
-  amber: 'bg-warn-50 text-warn-600 border-warn-100',
+  amber: 'bg-warn-50 text-warn-700 border-warn-100',
   red: 'bg-danger-50 text-danger-700 border-danger-100',
   slate: 'bg-slate-50 text-slate-600 border-slate-200',
 };
@@ -62,7 +62,7 @@ export function StateMessage({ kind, title, children }: { kind: 'success' | 'err
     success: 'border-success-100 bg-success-50 text-success-700',
     error: 'border-danger-100 bg-danger-50 text-danger-700',
     info: 'border-primary-100 bg-primary-50 text-primary-800',
-    warning: 'border-warn-100 bg-warn-50 text-warn-600',
+    warning: 'border-warn-100 bg-warn-50 text-warn-700',
   };
   return (
     <div role={kind === 'error' ? 'alert' : 'status'} className={`rounded-lg border p-3 text-sm ${tones[kind]}`}>

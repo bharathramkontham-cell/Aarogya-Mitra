@@ -112,12 +112,12 @@ export function ProfilePage() {
     setCodeBusy(true);
     setError(null);
     try {
-      const res =          await (backend as any).generatePatientAccessCode?.(session.user.id, profile?.email || session.user.email);
+      const res = await backend.generatePatientAccessCode(session.user.id);
       setAccessCode(res);
       setFlash('Access code generated. Share it with your doctor (valid for 10 minutes).');
     } catch (err) {
       logError('generate code', err);
-      setError('Could not generate code.');
+      setError(err instanceof Error ? err.message : 'Could not generate access code.');
     } finally {
       setCodeBusy(false);
     }
@@ -202,7 +202,7 @@ export function ProfilePage() {
         </div>
         <p className="mt-2 text-xs text-slate-500">
           Export produces a simple CSV bundle of the categories you choose. Delete removes your medicines, schedules, logs, refill
-          plans, reminders, flags and consultations from this app.
+          plans, reminders, flags, consultations and doctor-link prescription records from this app.
         </p>
       </Card>
 

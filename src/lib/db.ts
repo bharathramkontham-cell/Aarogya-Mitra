@@ -7,6 +7,7 @@ import type {
   Session, SignUpInput, Profile, Medication, MedicationSchedule, DoseLog, RefillPlan,
   ReminderEvent, SafetyFlag, CaregiverInvitation, CaregiverPermission, AuditEvent,
   Consultation, ProviderDemo, NotificationPreferences, FeedbackSummary, Scope, ExportBundle,
+  Doctor, DoctorPatientLink, DoctorPrescription, PatientAccessCode, PrescriptionItem,
 } from './types';
 
 /** Everything a caregiver may see — only scope-approved rows, per patient. */
@@ -37,6 +38,15 @@ export interface Backend {
 
   // ---- demo provider directory ----
   listProvidersDemo(): Promise<ProviderDemo[]>;
+
+  // ---- doctor links and prescriptions ----
+  generatePatientAccessCode(patientId: string): Promise<Pick<PatientAccessCode, 'code' | 'expires_at'>>;
+  getDoctor(doctorUserId: string): Promise<Doctor | null>;
+  listDoctorLinks(doctorUserId: string): Promise<Array<DoctorPatientLink & { patient_name: string; patient_email: string }>>;
+  linkPatientByCode(doctorUserId: string, code: string): Promise<DoctorPatientLink>;
+  createPrescription(prescription: DoctorPrescription, items: PrescriptionItem[]): Promise<void>;
+  listPatientPrescriptions(patientId: string): Promise<Array<DoctorPrescription & { items: PrescriptionItem[]; doctor_name: string }>>;
+  markPrescriptionDose(patientId: string, prescriptionId: string, itemId: string, doseKey: string, state: 'taken' | 'not_taken' | 'skipped'): Promise<void>;
 
   // ---- medications ----
   listMedications(userId: string): Promise<Medication[]>;

@@ -1,167 +1,108 @@
-import { useEffect, useState, useRef } from 'react';
-import { Button, Card, Badge, EmptyState, StateMessage } from '../components/ui';
+import { useEffect, useMemo, useState } from 'react';
+import { Badge, Card, EmptyState, Field, inputClass, Spinner, StateMessage } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
-import { fetchPatients } from '../services/patients';
-import { fetchDoctors } from '../services/doctors';
-import { getDoctorsAsPatientReadable } from '../services/doctorsReadable';
-import type { Patient, Doctor, DoctorReadable, PatientReadable } from '../types';
+import type { ProviderDemo } from '../lib/types';
 
 export function ProvidersPage() {
-  const { session } = useAuth();
-  const [patients, setPatients] = useState<Patient[]>([]);
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [doctorsReadable, setDoctorsReadable] = useState<DoctorReadable[]>(
-    () => []
-  );
+  const { backend } = useAuth();
+  const [providers, setProviders] = useState<ProviderDemo[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [patientFilter, setPatientFilter] = useState('');
-  const [patientId, setPatientId] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [type, setType] = useState('all');
+  const [city, setCity] = useState('all');
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        const [patientsData, doctorsData] = await Promise.all([
-          fetchPatients(),
-          fetchDoctors()
-        ]);
-        setPatients(patientsData);
-        setDoctors(doctorsData);
-        setDoctorsReadable(getDoctorsAsPatientReadable(doctorsData, patientsData));
-      } catch (err) {
-        setError(String(err));
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    backend.listProvidersDemo()
+      .then((items) => {
+        if (active) setProviders(items);
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(String(reason));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
     };
-    load();
-  }, []);
+  }, [backend]);
 
-  useEffect(() => {
-    if (!patientId) {
-      setDoctorsReadable(getDoctorsAsPatientReadable(doctors, patients));
-      return;
-    }
-    const readable = getDoctorsAsPatientReadable(doctors, patients, patientId);
-    setDoctorsReadable(readable);
-  }, [patientId, patients, doctors]);
-
-  if (!session) {
-    return (
-      <div className="page-wrap flex min-h-screen items-center justify-center">
-        <p className="text-slate-500">Please sign in to search providers.</p>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div className="page-wrap flex min-h-screen items-center justify-center">
-        <p className="text-slate-500">Loading providers…</p>
-      </div>
-    );
-  }
+  const cities = useMemo(() => [...new Set(providers.map((provider) => provider.city))].sort(), [providers]);
+  const filteredProviders = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return providers.filter((provider) => {
+      const matchesQuery =
+        !normalizedQuery ||
+        [provider.name, provider.address, provider.city, provider.type].some((value) =>
+          value.toLowerCase().includes(normalizedQuery),
+        );
+      return matchesQuery && (type === 'all' || provider.type === type) && (city === 'all' || provider.city === city);
+    });
+  }, [providers, query, type, city]);
 
   return (
     <div className="page-wrap">
-      <header className="bg-white border-b border-slate-200 py-4">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 sm:px-6">
-          <h1 className="text-xl font-bold text-slate-900">Healthcare Providers</h1>
-          <p className="text-xs text-slate-500">Demo directory — not verified live data.</p>
+      <header className="border-b border-slate-200 bg-white/80 py-5 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
+          <div>
+            <p className="text-sm font-semibold text-teal-700">Local directory</p>
+            <h1 className="text-2xl font-bold text-slate-900">Healthcare providers</h1>
+          </div>
+          <Badge tone="amber">Demonstration data · not verified</Badge>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <div className="mb-6 grid gap-6 sm:grid-cols-2">
-          <Card className="p-4">
-            <h2 className="text-lg font-semibold text-slate-900">Patients</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Select a patient to see only the doctors assigned to them.
-            </p>
-            <select
-              className="mt-3 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm ring-1 ring-slate-200 text-left transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500"
-              value={patientId ?? ''}
-              onChange={(e) => setPatientId(e.target.value || null)}
-            >
-              <option value="">All patients</option>
-              {patients
-                .filter((p) => !patientFilter || p.name.toLowerCase().includes(patientFilter.toLowerCase()))
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+        <p className="max-w-3xl text-sm leading-6 text-slate-600">
+          These fictional sample listings are for exploring the app only. Confirm provider details independently before contacting a clinic or pharmacy.
+        </p>
+        <Card className="grid gap-4 p-5 sm:grid-cols-3">
+          <Field label="Search" htmlFor="provider-search">
+            <input id="provider-search" className={inputClass} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, city, or address" />
+          </Field>
+          <Field label="Provider type" htmlFor="provider-type">
+            <select id="provider-type" className={inputClass} value={type} onChange={(event) => setType(event.target.value)}>
+              <option value="all">All types</option>
+              <option value="pharmacy">Pharmacy</option>
+              <option value="clinic">Clinic</option>
+              <option value="provider">Provider</option>
             </select>
-          </Card>
+          </Field>
+          <Field label="City" htmlFor="provider-city">
+            <select id="provider-city" className={inputClass} value={city} onChange={(event) => setCity(event.target.value)}>
+              <option value="all">All cities</option>
+              {cities.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          </Field>
+        </Card>
 
-          <Card className="p-4">
-            <h2 className="text-lg font-semibold text-slate-900">Doctors</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Search for doctors by name, specialty, or clinic.
-            </p>
-            <input
-              type="text"
-              className="mt-3 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm ring-1 ring-slate-200 transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500"
-              placeholder="Search doctors..."
-              value={patientFilter}
-              onChange={(e) => setPatientFilter(e.target.value)}
-            />
-          </Card>
-        </div>
-
-        {error && <StateMessage kind="error" title="Loading error">{error}</StateMessage>}
-
-        {doctorsReadable.length === 0 ? (
-          <EmptyState
-            title="No providers found"
-            description="No doctors matched your search. Try changing the filters."
-          />
+        {error && <StateMessage kind="error" title="Could not load providers">{error}</StateMessage>}
+        {loading ? (
+          <div className="flex justify-center py-10"><Spinner label="Loading sample directory" /></div>
+        ) : filteredProviders.length === 0 ? (
+          <EmptyState title="No providers match" description="Try changing your search or filters." />
         ) : (
-          <div className="mt-6 space-y-4">
-            {doctorsReadable.map((doctor) => (
-              <Card key={doctor.id}>
-                <div className="flex items-start justify-between gap-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            {filteredProviders.map((provider) => (
+              <Card key={provider.id} className="p-5 transition-shadow hover:shadow-md">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-semibold text-slate-900">
-                      {doctor.name}
-                    </h3>
-                    <p className="text-sm text-slate-500">
-                      {doctor.specialization} • {doctor.clinic}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {doctor.patientName}
-                    </p>
-                    {doctor.notes && (
-                      <p className="mt-1 text-sm text-slate-500">{doctor.notes}</p>
-                    )}
-                    {doctor.nextAppointment && (
-                      <p className="mt-1 text-sm text-slate-500">
-                        <strong>Next appointment:</strong> {doctor.nextAppointment}
-                      </p>
-                    )}
-                    {doctor.telehealthUrl && (
-                      <p className="mt-1 text-sm text-slate-500">
-                        <strong>Telehealth:</strong>{' '}
-                        <a href={doctor.telehealthUrl} className="text-teal-600 underline">
-                          {doctor.telehealthUrl}
-                        </a>
-                      </p>
-                    )}
+                    <h2 className="font-bold text-slate-900">{provider.name}</h2>
+                    <p className="mt-1 text-sm text-slate-600">{provider.address}, {provider.city}</p>
                   </div>
-                  <div className="flex gap-2 shrink-0">
-                    <Button as="a" href={``}>
-                      View Profile
-                    </Button>
-                    <Button as="a" href={`/app/patients/${doctor.patientId ?? patientId}/doctors/${doctor.id}`}>
-                      Book Session
-                    </Button>
-                  </div>
+                  <Badge tone="teal">{provider.type}</Badge>
+                </div>
+                <div className="mt-4 space-y-1 border-t border-slate-100 pt-3 text-sm text-slate-600">
+                  <p>{provider.hours}</p>
+                  <p>{provider.phone}</p>
                 </div>
               </Card>
             ))}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

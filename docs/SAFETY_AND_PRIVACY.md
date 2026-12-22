@@ -14,7 +14,7 @@ Hard boundaries enforced in code and copy:
    Schedule generation is blocked until the patient confirms the entered details match the prescription label. Denying confirmation records immutable **safety flags** resolvable only by confirming truthfully or editing the underlying values — never by dismissal alone.
 3. **Doses are human events.** Doses are marked Taken/Skipped/Missed only through explicit user action; nothing is ever auto-marked.
 4. **Refill aid only.** Refill maths estimate days remaining to help plan a pharmacy visit. The app **never places an order**.
-5. **Assistant boundaries.** The app guide answers navigation questions (naming screens/sides) and, after explicit user request, reads back the user's own entered schedule. It refuses any diagnosis, prescription, dose advice or interaction question and shows this boundary message every time it speaks.
+5. **Assistant boundaries.** App navigation and schedule readback run locally. The optional [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) assistant runs in the user's browser and can help with app use and brief general encouragement only; it is a small English-only model and may make mistakes. Medical questions are refused locally, and model replies that appear to give medical instructions are replaced with a safety message. Urgent-risk language receives an immediate-emergency message without model inference. The model weights are downloaded from Hugging Face on first use (about 275–390 MB); user questions, profile data, medication schedules, and app records are not sent to an AI service. The model runs locally after download, and the download is optional.
 6. **Reminders carry no health data.** Browser notifications and e-mail reminders use neutral text ("time to take your medicine", no names, no dosage) so nothing sensitive lands on a lock screen or inbox preview. This is unit-tested (`reminders.test.ts`).
 7. **Voice is confirming, not acting.** Speech recognition output is always displayed and confirmed by the user before anything is saved.
 
@@ -54,7 +54,7 @@ See `supabase/migrations/0001_schema_rls.sql` for the policies and `supabase/tes
 - **Secrets hygiene.** `.env.example` documents required variables with placeholders; `.gitignore` excludes all `.env*` files; docs and seeds contain fictional data only, labelled "(Sample)".
 - **Log redaction.** `lib/logger.ts` (production console + dev onError handler) redacts health-indicative patterns (medication names, mg/ml/dose numbers, conditions, etc.) before output, and errors are additionally tagged so incident review is possible without PHI exposure.
 - **Demo placeholders.** Prescription-photo fields are placeholders only; no image of a real prescription is ever collected in demo mode.
-- **No third-party analytics/beacons.** The app performs no tracking calls of its own.
+- **No third-party analytics/beacons.** The app performs no tracking calls of its own. The optional local assistant downloads public model files from Hugging Face after user consent, but does not send prompts or health data to Hugging Face or another AI service.
 
 ## Not a medical device
 

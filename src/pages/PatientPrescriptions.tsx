@@ -10,8 +10,8 @@ import type { DoctorPrescription, PrescriptionItem } from '../lib/types';
 
 export function PatientPrescriptions() {
   const { session } = useAuth();
-  const backend = getBackend() as any;
-  const [prescriptions, setPrescriptions] = useState<(DoctorPrescription & { items: PrescriptionItem[]; doctor_name?: string })[]>([]);
+  const backend = getBackend();
+  const [prescriptions, setPrescriptions] = useState<Array<DoctorPrescription & { items: PrescriptionItem[]; doctor_name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -21,8 +21,8 @@ export function PatientPrescriptions() {
     (async () => {
       try {
         setLoading(true);
-        const list = await backend.listPatientPrescriptions?.(session.user.id);
-        setPrescriptions(list || []);
+        const list = await backend.listPatientPrescriptions(session.user.id);
+        setPrescriptions(list);
       } catch (err) {
         logError('patient prescriptions', err);
         setError('Could not load prescriptions.');
@@ -34,13 +34,16 @@ export function PatientPrescriptions() {
 
   async function toggleTaken(presId: string, itemId: string, time: string, date: string, state: 'taken' | 'not_taken') {
     try {
-      await backend.markPrescriptionDose?.(session!.user.id, presId, itemId, `${date}|${time}`, state);
+      if (!session) return;
+      setError(null);
+      await backend.markPrescriptionDose(session.user.id, presId, itemId, `${date}|${time}`, state);
       setFlash(state === 'taken' ? 'Marked as taken. Good job!' : 'Marked as not taken.');
       setTimeout(() => setFlash(null), 2000);
-      const list = await backend.listPatientPrescriptions?.(session!.user.id);
-      setPrescriptions(list || []);
+      const list = await backend.listPatientPrescriptions(session.user.id);
+      setPrescriptions(list);
     } catch (err) {
       logError('mark dose', err);
+      setError(err instanceof Error ? err.message : 'Could not update dose status.');
     }
   }
 
@@ -69,7 +72,7 @@ export function PatientPrescriptions() {
             <Card key={pres.id} className="overflow-hidden shadow-xl">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-800">Prescription from Dr. {(pres as any).doctor_name || 'Doctor'}</h2>
+                  <h2 className="text-xl font-bold text-slate-800">Prescription from {/^dr\.?\s/i.test(pres.doctor_name) ? pres.doctor_name : `Dr. ${pres.doctor_name}`}</h2>
                   <p className="text-sm text-slate-500">Date: {new Date(pres.created_at).toLocaleDateString()}</p>
                 </div>
                 {pres.follow_up_date && (

@@ -8,6 +8,7 @@ import { Button, Card, Field, inputClass, Spinner, StateMessage, EmptyState } fr
 import { logError } from '../lib/logger';
 import type { Doctor, DoctorPatientLink, DoctorPrescription, PrescriptionItem, FoodTiming } from '../lib/types';
 import { uid } from '../lib/db';
+import { MEDICINE_NAME_SUGGESTIONS } from '../lib/medicineSuggestions';
 
 const FOOD_TIMING: { value: FoodTiming; label: string }[] = [
   { value: 'before_food', label: 'Before food' },
@@ -18,9 +19,9 @@ const FOOD_TIMING: { value: FoodTiming; label: string }[] = [
 
 export function DoctorDashboard() {
   const { session } = useAuth();
-  const backend = getBackend() as any;
+  const backend = getBackend();
   const [doctor, setDoctor] = useState<Doctor | null>(null);
-  const [links, setLinks] = useState<(DoctorPatientLink & { patient_name?: string; patient_email?: string })[]>([]);
+  const [links, setLinks] = useState<Array<DoctorPatientLink & { patient_name: string; patient_email: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [linkCode, setLinkCode] = useState('');
   const [linking, setLinking] = useState(false);
@@ -46,13 +47,13 @@ export function DoctorDashboard() {
     (async () => {
       try {
         setLoading(true);
-        const d = await backend.getDoctor?.(session.user.id);
+        const d = await backend.getDoctor(session.user.id);
         setDoctor(d);
-        const l = await backend.listDoctorLinks?.(session.user.id);
-        setLinks(l || []);
+        const l = await backend.listDoctorLinks(session.user.id);
+        setLinks(l);
       } catch (err) {
         logError('doctor load', err);
-        setError('Could not load doctor dashboard.');
+        setError(err instanceof Error ? err.message : 'Could not load doctor dashboard.');
       } finally {
         setLoading(false);
       }
@@ -66,11 +67,11 @@ export function DoctorDashboard() {
     setError(null);
     setFlash(null);
     try {
-      await backend.linkPatientByCode?.(session.user.id, linkCode.trim());
+      await backend.linkPatientByCode(session.user.id, linkCode.trim());
       setFlash('Patient linked successfully.');
       setLinkCode('');
-      const l = await backend.listDoctorLinks?.(session.user.id);
-      setLinks(l || []);
+      const l = await backend.listDoctorLinks(session.user.id);
+      setLinks(l);
     } catch (err) {
       logError('link patient', err);
       setError(err instanceof Error ? err.message : 'Invalid or expired code.');
@@ -118,7 +119,7 @@ export function DoctorDashboard() {
           start_date: new Date().toISOString().slice(0, 10),
           taken_log: {},
         }));
-      await backend.createPrescription?.(pres, presItems);
+      await backend.createPrescription(pres, presItems);
       setFlash('Prescription added. Patient will see it on their app with reminders & food advice.');
       setPresForm({ diagnosis: '', advice: '', food_advice: '', follow_up_date: '', follow_up_time: '', follow_up_notes: '' });
       setItems([{ medicine_name: '', strength: '', form: 'Tablet', dose: '1', frequency_per_day: 1, times: ['09:00'], food_timing: 'after_food', food_instructions: '', duration_days: null, instructions: '' }]);
@@ -138,7 +139,7 @@ export function DoctorDashboard() {
           <div>
             <h1 className="text-3xl font-bold">Doctor Portal</h1>
             <p className="mt-1 text-white/90">Add prescriptions with timing, food advice & next visit reminder for your patients</p>
-            {doctor && <p className="mt-2 text-sm text-white/80">Dr. {doctor.full_name} • {doctor.clinic_name} • Reg: {doctor.registration_no}</p>}
+            {doctor && <p className="mt-2 text-sm text-white/80">{/^dr\.?\s/i.test(doctor.full_name) ? doctor.full_name : `Dr. ${doctor.full_name}`} • {doctor.clinic_name} • Reg: {doctor.registration_no}</p>}
           </div>
           <div className="rounded-2xl bg-white/10 px-4 py-2 text-sm backdrop-blur">Patient shares access code with you</div>
         </div>
@@ -154,7 +155,7 @@ export function DoctorDashboard() {
           <h2 className="text-lg font-bold text-slate-800">Link a patient</h2>
           <p className="mt-1 text-sm text-slate-600">Ask patient to generate a one-time access code from their profile/app and enter it here.</p>
           <form onSubmit={linkPatient} className="mt-4 flex flex-wrap gap-2">
-            <input className="flex-1 rounded-xl border border-slate-200 px-4 py-3 min-h-[48px] text-lg tracking-[0.3em]" value={linkCode} onChange={(e) => setLinkCode(e.target.value.toUpperCase())} placeholder="XXXXXX" maxLength={8} />
+            <input className="flex-1 rounded-xl border border-slate-200 px-4 py-3 min-h-[48px] text-lg tracking-[0.3em]" value={linkCode} onChange={(e) => setLinkCode(e.target.value.toUpperCase())} placeholder="10-character code" maxLength={10} />
             <Button type="submit" disabled={linking || linkCode.length < 4}>{linking ? <Spinner label="Linking" /> : 'Link patient'}</Button>
           </form>
         </Card>
@@ -166,8 +167,8 @@ export function DoctorDashboard() {
               {links.map((l) => (
                 <li key={l.id} className="flex items-center justify-between py-2">
                   <div>
-                    <p className="font-semibold text-slate-800">{(l as any).patient_name || 'Patient'}</p>
-                    <p className="text-xs text-slate-500">{(l as any).patient_email}</p>
+                    <p className="font-semibold text-slate-800">{l.patient_name}</p>
+                    <p className="text-xs text-slate-500">{l.patient_email}</p>
                   </div>
                   <Button size="sm" onClick={() => setSelectedPatient(l.patient_id)}>Write prescription</Button>
                 </li>
@@ -195,11 +196,12 @@ export function DoctorDashboard() {
                 <h3 className="font-bold text-slate-800">Medicines</h3>
                 <Button type="button" size="sm" variant="secondary" onClick={addItem}>+ Add medicine</Button>
               </div>
+              <p className="mt-1 text-xs text-slate-500">Suggestions are common generic names only; verify the exact medicine and directions against the prescription.</p>
               <div className="mt-3 flex flex-col gap-3">
                 {items.map((it, idx) => (
                   <div key={idx} className="rounded-2xl border border-slate-200 p-4">
                     <div className="grid gap-2 md:grid-cols-4">
-                      <input className={inputClass} placeholder="Medicine name" value={it.medicine_name || ''} onChange={(e) => { const n=[...items]; n[idx]={...n[idx], medicine_name:e.target.value}; setItems(n); }} />
+                      <input className={inputClass} list="medicine-name-suggestions" placeholder="Medicine name" value={it.medicine_name || ''} onChange={(e) => { const n=[...items]; n[idx]={...n[idx], medicine_name:e.target.value}; setItems(n); }} />
                       <input className={inputClass} placeholder="Strength (e.g. 500mg)" value={it.strength || ''} onChange={(e) => { const n=[...items]; n[idx]={...n[idx], strength:e.target.value}; setItems(n); }} />
                       <input className={inputClass} placeholder="Dose (e.g. 1 tablet)" value={it.dose || ''} onChange={(e) => { const n=[...items]; n[idx]={...n[idx], dose:e.target.value}; setItems(n); }} />
                       <select className={inputClass} value={it.food_timing} onChange={(e) => { const n=[...items]; n[idx]={...n[idx], food_timing:e.target.value as FoodTiming}; setItems(n); }}>
@@ -213,6 +215,9 @@ export function DoctorDashboard() {
                     </div>
                   </div>
                 ))}
+                <datalist id="medicine-name-suggestions">
+                  {MEDICINE_NAME_SUGGESTIONS.map((name) => <option key={name} value={name} />)}
+                </datalist>
               </div>
             </div>
 

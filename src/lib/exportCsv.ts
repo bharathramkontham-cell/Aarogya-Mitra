@@ -15,6 +15,8 @@ export const EXPORT_CATEGORIES: ExportCategory[] = [
   { key: 'safety_flags', label: 'Safety flags' },
   { key: 'consultations', label: 'Consultations' },
   { key: 'caregivers', label: 'Caregiver permissions & audit' },
+  { key: 'doctor_prescriptions', label: 'Doctor prescriptions' },
+  { key: 'prescription_items', label: 'Prescribed medicines' },
 ];
 
 export function bundleToCsv(bundle: ExportBundle): string {
@@ -34,7 +36,13 @@ export function bundleToCsv(bundle: ExportBundle): string {
         headers
           .map((h) => {
             const v = row[h];
-            const s = v === null || v === undefined ? '' : Array.isArray(v) ? v.join('; ') : String(v);
+            const s = v === null || v === undefined
+              ? ''
+              : Array.isArray(v)
+                ? v.join('; ')
+                : typeof v === 'object'
+                  ? JSON.stringify(v)
+                  : String(v);
             return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
           })
           .join(','),
