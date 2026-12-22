@@ -29,7 +29,11 @@ export function scheduleInstancesForDate(
 ): ScheduleInstance[] {
   return schedules
     .filter((s) => s.active)
-    .map((s) => ({ schedule_id: s.id, user_id: s.user_id, date, time: s.time_of_day, iso: isoFor(s.id, s.time_of_day) }));
+    .map((s) => {
+      const time = s.time_of_day ?? s.doseTime ?? s.timeOfDay;
+      if (!time) throw new Error(`Schedule ${s.id} is missing its dose time`);
+      return { schedule_id: s.id, user_id: s.user_id, date, time, iso: isoFor(s.id, time) };
+    });
 }
 
 /**

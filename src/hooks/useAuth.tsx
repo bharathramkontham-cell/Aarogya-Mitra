@@ -3,9 +3,11 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/supabaseClient';
+import type { Backend } from '../lib/db';
 import type { Session, SignUpInput, Role } from '../lib/types';
 
 interface AuthContextValue {
+  backend: Backend;
   session: Session | null;
   loading: boolean;
   backendMode: 'demo' | 'supabase';
@@ -42,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value: AuthContextValue = {
+    backend,
     session,
     loading,
     backendMode: backend.mode,
@@ -61,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth(): { session: Session | null; loading: boolean; role: Role | null; backendMode: 'demo' | 'supabase' } & Omit<AuthContextValue, 'session' | 'loading'> {
+export function useAuth(): { role: Role | null } & AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
   return {

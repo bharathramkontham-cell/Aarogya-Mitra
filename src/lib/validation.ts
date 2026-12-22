@@ -1,4 +1,4 @@
-import type { Medication, MedicationSchedule, SafetyFlag } from './types';
+import type { MedicationSchedule } from './types';
 
 export interface MedicationFormValues {
   name: string;

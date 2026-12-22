@@ -1,5 +1,4 @@
-import * as React from 'react';
-import { FieldStack, Label, Textarea } from './tailwind';
+import { useEffect, useState } from 'react';
 
 interface RequiredProps {
   name: string;
@@ -14,35 +13,34 @@ interface RequiredProps {
 }
 
 export function TextField(props: RequiredProps) {
-  const [touched, setTouched] = React.useState(false);
+  const [touched, setTouched] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handler = setTimeout(() => setTouched(true), 600);
     return () => clearTimeout(handler);
   }, [props.value]);
 
-  const error = props.error && touched ? props.error : props.error;
+  const error = touched ? props.error : undefined;
 
   return (
-    <FieldStack>
-      <Label htmlFor={props.name}>
+    <div className="flex flex-col gap-1">
+      <label htmlFor={props.name} className="text-sm font-semibold text-slate-700">
         {props.label} {props.required ? <span className="text-red-600" aria-label="required">*</span> : null}
-      </Label>
-      <Textarea
+      </label>
+      <textarea
+        id={props.name}
         name={props.name}
         value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
+        onChange={(event) => props.onChange(event.target.value)}
         placeholder={props.placeholder}
         rows={props.rows ?? 3}
+        required={props.required}
+        aria-invalid={Boolean(error)}
         aria-describedby={error ? `${props.name}-error` : undefined}
-        className="border border-slate-300 rounded-md bg-white px-3 py-2 text-sm ring-1 ring-slate-200 transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500 resize-y"
+        className="min-h-[72px] w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-800 focus:border-primary-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
       />
       {props.hint && <p className="text-xs text-slate-500">{props.hint}</p>}
-      {error && (
-        <p className="text-xs text-red-600" id={`${props.name}-error`} role="alert">
-          * {error}
-        </p>
-      )}
-    </FieldStack>
+      {error && <p className="text-xs text-red-600" id={`${props.name}-error`} role="alert">{error}</p>}
+    </div>
   );
 }

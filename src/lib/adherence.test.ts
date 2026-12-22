@@ -65,15 +65,13 @@ describe('adherence', () => {
   });
 
   it('marks a passed unpaid slot as missed', () => {
-    const m = med();
-    const s = sched();
     const nowMinutes = 12 * 60 + 30; // 12:30
     const slots = [
       { date: '2026-10-02', time: '09:00', schedule_id: 's1' },
     ];
     const result = computeAdherence(slots, [], '2026-10-02', nowMinutes, 'past');
     expect(result.missed).toBe(1);
-    expect(result.take).toBeUndefined();
+    expect(result.taken).toBe(0);
   });
 
   it('keeps future slots as due', () => {
@@ -88,13 +86,13 @@ describe('adherence', () => {
     const slots = [
       { date: '2026-10-01', time: '09:00', schedule_id: 's1' },
     ];
-    const logs = [log({ state: 'skipped' })];
+    const logs = [log({ scheduled_date: '2026-10-01', state: 'skipped' })];
     const result = computeAdherence(slots, logs, '2026-10-01', 0, 'past');
     expect(result.skipped).toBe(1);
     expect(result.taken).toBe(0);
   });
 
-  it('returns null percent when nothing completed', () => {
+  it('returns zero percent when nothing has been completed', () => {
     const slots = [
       { date: '2026-10-01', time: '09:00', schedule_id: 's1', unused: true },
     ];

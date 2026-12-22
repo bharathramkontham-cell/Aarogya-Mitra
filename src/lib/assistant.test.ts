@@ -2,7 +2,14 @@
 // and every prohibited medical request is refused with the safety boundary.
 
 import { describe, expect, it } from 'vitest';
-import { askAssistant, isProhibitedQuery, summarizeSchedule, SAFETY_BOUNDARY } from './assistant';
+import {
+  askAssistant,
+  isProhibitedQuery,
+  isUrgentQuery,
+  summarizeSchedule,
+  SAFETY_BOUNDARY,
+  URGENT_SAFETY_BOUNDARY,
+} from './assistant';
 
 const schedule = [
   { medicationName: 'Sample-one', strength: '500 mg', times: ['08:00', '20:00'] },
@@ -18,6 +25,7 @@ describe('isProhibitedQuery', () => {
       'Which tablet should I take instead?',
       'Is there an interaction between my tablets?',
       'What should I do about a missing dose?',
+      'Can I take my medicine with dinner?',
       'Prescribe something for me',
     ]) {
       expect(isProhibitedQuery(q), `should refuse: ${q}`).toBe(true);
@@ -27,6 +35,13 @@ describe('isProhibitedQuery', () => {
   it('allows navigation help', () => {
     expect(isProhibitedQuery('Where is the medication list?')).toBe(false);
     expect(isProhibitedQuery('Summarize my schedule')).toBe(false);
+  });
+
+  it('refuses health advice and keeps emergencies local', () => {
+    expect(isProhibitedQuery('What should I do about my fever?')).toBe(true);
+    expect(isProhibitedQuery('Can I take ibuprofen?')).toBe(true);
+    expect(isUrgentQuery('I have chest pain')).toBe(true);
+    expect(askAssistant('I have chest pain', schedule, 'UTC').text).toBe(URGENT_SAFETY_BOUNDARY);
   });
 });
 

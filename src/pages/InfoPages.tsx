@@ -3,15 +3,14 @@
 import { Link } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { Card } from '../components/ui';
+import { useLocation } from 'react-router-dom';
 
 function InfoShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-          <Link to="/" aria-label="Back to Aarogya Mitra home">
-            <Logo />
-          </Link>
+          <Logo />
           <Link to="/" className="text-sm font-semibold text-primary-700 underline min-h-[44px] inline-flex items-center">
             Home
           </Link>
@@ -88,7 +87,7 @@ export function SafetyPage() {
       <Card>
         <h2 className="font-bold text-slate-800">If something feels wrong</h2>
         <p className="mt-1 text-sm text-slate-600">
-          If a certificate looks wrong — name missing, unclear timing, tablets or capsules confused — stop, re-read the label, and
+          If a prescription label looks wrong — name missing, unclear timing, tablets or capsules confused — stop, re-read it, and
           contact your pharmacist or prescriber. The app is designed so you can edit or delete any entry.
         </p>
       </Card>
@@ -114,12 +113,36 @@ export function LimitationsPage() {
       </Card>
       <Card>
         <h2 className="font-bold text-slate-800">Future improvements</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 pl-5 text-sm text-slate-600">
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
           <li>Verified pharmacy/provider directory integration.</li>
           <li>Optional pharmacist-review hand-off flow (schema is already in place).</li>
           <li>Regional-language voice input (starting with Telugu beyond the brand name).</li>
           <li>Integrations tested with real Supabase + Vercel credentials in DEPLOYMENT.md.</li>
         </ul>
+      </Card>
+    </InfoShell>
+  );
+}
+
+export function InfoPage() {
+  const { pathname } = useLocation();
+  if (pathname.endsWith('/privacy')) return <PrivacyPage />;
+  if (pathname.endsWith('/safety')) return <SafetyPage />;
+  if (pathname.endsWith('/limitations')) return <LimitationsPage />;
+
+  return (
+    <InfoShell title="How it works">
+      <Card>
+        <h2 className="font-bold text-slate-800">A routine you manage</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          Add the details from your prescription label, choose reminder times, and record each dose yourself. Refill estimates use the quantities and dose history you enter.
+        </p>
+      </Card>
+      <Card>
+        <h2 className="font-bold text-slate-800">You stay in control</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          Caregivers see only the scopes you approve. Aarogya Mitra does not provide medical advice, automatically mark doses as taken, or place pharmacy orders.
+        </p>
       </Card>
     </InfoShell>
   );

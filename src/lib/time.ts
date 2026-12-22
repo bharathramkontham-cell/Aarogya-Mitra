@@ -117,7 +117,9 @@ export function buildTodayDoses(
   today: string,
   _nowMins: number,
 ): DoseRow[] {
-  const activeMeds = meds.filter((m) => m.status === 'active' && m.instructionsConfirmed);
+  const activeMeds = meds.filter(
+    (m) => m.status === 'active' && (m.instructionsConfirmed ?? m.instructions_confirmed),
+  );
   const activeSchedules = schedules.filter((s) => s.active && activeMeds.some((m) => m.id === s.medication_id));
   const logIndex = new Map<string, DoseLog>();
   for (const log of logs) {
@@ -126,8 +128,9 @@ export function buildTodayDoses(
   const rows: DoseRow[] = [];
   for (const s of activeSchedules) {
     const med = activeMeds.find((m) => m.id === s.medication_id);
-    if (!med) continue;
-    const existing = logIndex.get(`${s.id}|${today}|${s.doseTime}`) ?? null;
+    const time = s.doseTime ?? s.time_of_day ?? s.timeOfDay;
+    if (!med || !time) continue;
+    const existing = logIndex.get(`${s.id}|${today}|${time}`) ?? null;
     rows.push({
       dose: existing,
       schedule_id: s.id,
@@ -135,7 +138,7 @@ export function buildTodayDoses(
       medication_name: med.name,
       strength: med.strength,
       scheduled_date: today,
-      scheduled_time: s.doseTime,
+      scheduled_time: time,
       state: existing ? existing.state : 'due',
     });
   }

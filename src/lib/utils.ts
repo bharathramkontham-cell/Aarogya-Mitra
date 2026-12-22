@@ -3,7 +3,7 @@ export function activeDaysBetween(startDate: string, endDate: string): Record<st
   const start = new Date(startDate);
   const end = new Date(endDate);
 
-  let currentDate = start;
+  const currentDate = start;
   while (currentDate <= end) {
     const ts = currentDate.toISOString();
     data.push({ day: ts });
@@ -18,7 +18,7 @@ export function datesBetween(startDate: string, endDate: string): Record<string,
   const start = new Date(startDate);
   const end = new Date(endDate);
 
-  let currentDate = start;
+  const currentDate = start;
   while (currentDate <= end) {
     const ts = currentDate.toISOString();
     data.push({ date: ts });

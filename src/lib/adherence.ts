@@ -17,15 +17,20 @@ export function slotsInRange(
   from: string,
   to: string,
 ): ScheduledSlot[] {
-  const activeMeds = meds.filter((m) => m.status === 'active' && m.instructionsConfirmed);
+  const activeMeds = meds.filter(
+    (m) => m.status === 'active' && (m.instructionsConfirmed ?? m.instructions_confirmed),
+  );
   const active = schedules.filter((s) => s.active && activeMeds.some((m) => m.id === s.medication_id));
   const slots: ScheduledSlot[] = [];
   let d = from;
   while (d <= to) {
     for (const s of active) {
       const med = activeMeds.find((m) => m.id === s.medication_id)!;
-      if (med.startDate <= d && (!med.endDate || med.endDate >= d)) {
-        slots.push({ date: d, time: s.timeOfDay, schedule_id: s.id });
+      const time = s.doseTime ?? s.time_of_day ?? s.timeOfDay;
+      const startDate = med.startDate ?? med.start_date;
+      const endDate = med.endDate ?? med.end_date;
+      if ((!startDate || startDate <= d) && (!endDate || endDate >= d) && time) {
+        slots.push({ date: d, time, schedule_id: s.id });
       }
     }
     d = addDaysIso(d, 1);
@@ -67,8 +72,8 @@ export function computeAdherence(
     }
   }
   const completed = taken + skipped + missed;
-  const percent = completed === 0 ? null : Math.round((taken / completed) * 100);
-  return { label, taken, skipped, missed, due, percent: percent ?? (due > 0 ? 100 : 0) };
+  const percent = completed === 0 ? 0 : Math.round((taken / completed) * 100);
+  return { label, taken, skipped, missed, due, percent };
 }
 
 export function summarizeDose(states: DoseState[]): { taken: number; skipped: number; missed: number; due: number } {

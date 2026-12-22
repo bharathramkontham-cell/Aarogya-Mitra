@@ -49,7 +49,9 @@ export function computeRefillStatus(
   today: string,
 ): RefillStatus {
   const perDay = dosesPerDay(schedules, med.id);
-  const remaining = calculateRemainingQuantity(med.quantitySupplied, logs);
+  const quantitySupplied = med.quantitySupplied ?? med.quantity_supplied ?? 0;
+  const refillThreshold = med.refillThreshold ?? med.refill_threshold ?? 0;
+  const remaining = calculateRemainingQuantity(quantitySupplied, logs);
   const consumption = perDay > 0 ? estimateDailyConsumption(logs, perDay) : 0;
   let daysLeft: number;
   if (consumption <= 0 || remaining === 0) {
@@ -58,15 +60,15 @@ export function computeRefillStatus(
     daysLeft = Math.floor(remaining / consumption);
   }
   const limited = daysLeft === Number.POSITIVE_INFINITY ? null : daysLeft;
-  const belowThreshold = remaining <= med.refillThreshold;
+  const belowThreshold = remaining <= refillThreshold;
   const estimatedRefillDate = limited !== null ? addDaysIso(today, limited) : null;
   return {
     medication_id: med.id,
-    quantity_supplied: med.quantitySupplied,
+    quantity_supplied: quantitySupplied,
     quantity_remaining: remaining,
     doses_per_day: perDay,
     estimated_days_left: limited ?? -1,
-    refill_threshold: med.refillThreshold,
+    refill_threshold: refillThreshold,
     below_threshold: belowThreshold,
     estimated_refill_date: estimatedRefillDate,
   };

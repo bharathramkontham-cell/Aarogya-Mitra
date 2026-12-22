@@ -61,6 +61,14 @@ export interface Medication {
   form?: string;
   route?: string;
   directions?: string;
+  provider_id?: string | null;
+  provider_name?: string;
+  photo_name?: string | null;
+  start_date?: string;
+  end_date?: string | null;
+  quantity_supplied?: number;
+  refill_threshold?: number;
+  frequency_per_day?: number;
   doseFrequency?: string;
   doseTime?: string;
   startDate?: string;
@@ -74,6 +82,7 @@ export interface Medication {
   refillStatus?: RefillStatus | null;
   refillRequestedAt?: boolean;
   instructionsConfirmed?: boolean;
+  instructions_confirmed?: boolean;
   activeSchedules?: MedicationSchedule[];
 }
 
@@ -82,6 +91,8 @@ export interface MedicationSchedule {
   medication_id: string;
   user_id: string;
   doseTime?: string | null;
+  time_of_day?: string;
+  timeOfDay?: string;
   doseFrequency?: string | null;
   active?: boolean;
   state?: DoseState;

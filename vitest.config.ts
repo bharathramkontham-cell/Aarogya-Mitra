@@ -16,6 +16,7 @@ export default defineConfig({
       'src/lib/*.test.tsx',
       'src/**/*.test.ts',
       'src/**/*.test.tsx',
+      'supabase/tests/*.test.ts',
     ],
     setupFiles: ['./src/test-setup.ts'],
     deps: {

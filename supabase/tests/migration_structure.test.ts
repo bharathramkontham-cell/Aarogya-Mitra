@@ -89,6 +89,26 @@ describe('RPC functions', () => {
   });
 });
 
+describe('doctor access and prescription security', () => {
+  const migration = read('supabase/migrations/0004_doctor_access_and_prescriptions.sql');
+
+  it('allows doctor profiles and keeps access codes protected behind RPCs', () => {
+    expect(migration).toMatch(/role in \('patient', 'caregiver', 'doctor'\)/);
+    expect(migration).toMatch(/alter table public\.patient_access_codes enable row level security/);
+    expect(migration).toMatch(/expires_at > now\(\)/);
+    expect(migration).toMatch(/interval '10 minutes'/);
+    expect(migration).toMatch(/set used = true, used_by_doctor_id/);
+    expect(migration).toMatch(/revoke all on function public\.generate_patient_access_code\(\) from public/);
+  });
+
+  it('requires an active doctor-patient link to create prescriptions', () => {
+    expect(migration).toMatch(/public\.doctor_patient_links[\s\S]*?status = 'active'[\s\S]*?create_doctor_prescription/);
+    expect(migration).toMatch(/p\.patient_id = auth\.uid\(\)/);
+    expect(migration).toMatch(/grant execute on function public\.mark_prescription_dose/);
+    expect(migration).toMatch(/delete_my_doctor_data/);
+  });
+});
+
 describe('reminder queue dedup', () => {
   const seed = read('supabase/migrations/0003_seed_and_reminder_queue.sql');
 

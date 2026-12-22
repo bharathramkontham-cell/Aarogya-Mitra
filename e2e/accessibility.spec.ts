@@ -12,7 +12,7 @@ async function scan(page: import('@playwright/test').Page, path: string) {
   if (path === '/app' || path === '/app/medications') {
     await page.getByLabel('E-mail').fill(DEMO_PATIENT);
     await page.getByLabel('Password').fill(DEMO_PASSWORD);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('button', { name: 'Sign in' }).last().click();
     await expect(page).toHaveURL(/\/app/);
   }
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
