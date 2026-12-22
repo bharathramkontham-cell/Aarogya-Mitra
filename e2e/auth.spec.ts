@@ -10,7 +10,7 @@ test.describe('registration and authentication', () => {
     await page.getByLabel('Your name').fill('Clarice Web (E2E)');
     await page.getByLabel('E-mail').fill('clarice.e2e@example.com');
     await page.getByLabel('Password').fill('Str0ngPass!x9');
-    await page.getByLabel('I am a...').selectOption('patient');
+    await expect(page.getByRole('tab', { name: 'Patient' })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('button', { name: 'Create account' }).last().click();
     await expect(page.getByText(/Today —/)).toBeVisible();
     // protected routes stay protected
@@ -50,6 +50,20 @@ test.describe('registration and authentication', () => {
     await page.goto('/app/profile');
     await expect(page).toHaveURL(/\/auth/);
   });
+});
+
+test('role tabs explain each experience and pass the chosen role to sign-up', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Caregiver' }).click();
+  await expect(page.getByRole('tabpanel')).toContainText('only the information they approve');
+  await page.getByRole('button', { name: 'Continue as caregiver' }).click();
+  await expect(page).toHaveURL(/\/auth\?view=signup&role=caregiver/);
+  await expect(page.getByRole('tab', { name: 'Caregiver' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel')).toContainText('accept an invitation from a patient');
+
+  await page.getByRole('tab', { name: 'Doctor' }).click();
+  await expect(page.getByLabel('Phone number')).toBeVisible();
+  await expect(page.getByLabel('Clinic name')).toBeVisible();
 });
 
 test.describe('medication entry and dose logging', () => {

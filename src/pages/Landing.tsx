@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card } from '../components/ui';
 import { Logo } from '../components/Logo';
+import { RoleTabs } from '../components/RoleTabs';
+import type { Role } from '../lib/types';
 
 const steps = [
   {
@@ -23,8 +26,28 @@ const steps = [
   },
 ];
 
+const roleContent: Record<Role, { title: string; description: string; action: string }> = {
+  patient: {
+    title: 'Keep your medicine routine in one place',
+    description: 'Track medicines, reminders, prescriptions, and refill estimates. You choose what to log and what to share.',
+    action: 'Continue as patient',
+  },
+  caregiver: {
+    title: 'Support someone with their permission',
+    description: 'Accept a patient invitation to see only the information they approve. Patients can change or revoke access at any time.',
+    action: 'Continue as caregiver',
+  },
+  doctor: {
+    title: 'Coordinate prescriptions with patients',
+    description: 'Link with a patient using their one-time access code, then create prescriptions and follow-up reminders.',
+    action: 'Continue as doctor',
+  },
+};
+
 export function Landing() {
   const navigate = useNavigate();
+  const [selectedRole, setSelectedRole] = useState<Role>('patient');
+  const selectedRoleContent = roleContent[selectedRole];
 
   return (
     <div className="page-wrap overflow-hidden">
@@ -32,6 +55,7 @@ export function Landing() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-4 sm:px-6 lg:px-8">
           <Logo />
           <nav aria-label="Main navigation" className="hidden items-center gap-7 text-sm font-semibold text-slate-600 sm:flex">
+            <a href="#roles" className="transition-colors hover:text-teal-700">Choose your role</a>
             <a href="#how" className="transition-colors hover:text-teal-700">How it works</a>
             <a href="#privacy" className="transition-colors hover:text-teal-700">Privacy</a>
             <a href="#caregiver" className="transition-colors hover:text-teal-700">Caregiver support</a>
@@ -119,6 +143,42 @@ export function Landing() {
                   Illustrative preview with fictional data. You decide what to log and share.
                 </p>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="roles" aria-labelledby="roles-heading" className="scroll-mt-8 py-14 sm:py-18">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-teal-700">Made for your role</p>
+            <h2 id="roles-heading" className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+              Choose how you’ll use Aarogya Mitra
+            </h2>
+            <p className="mt-4 leading-7 text-slate-600">
+              Patient, caregiver, and doctor accounts have separate experiences and access.
+            </p>
+          </div>
+          <div className="mx-auto mt-7 max-w-3xl">
+            <RoleTabs
+              value={selectedRole}
+              onChange={setSelectedRole}
+              idPrefix="landing"
+              ariaLabel="Choose an app role"
+            />
+            <div
+              id="landing-role-panel"
+              role="tabpanel"
+              aria-labelledby={`landing-role-tab-${selectedRole}`}
+              tabIndex={0}
+              className="mt-4 rounded-3xl border border-teal-100 bg-white/90 p-6 shadow-lg shadow-slate-900/[0.04] sm:p-8"
+            >
+              <h3 className="text-xl font-bold text-slate-900">{selectedRoleContent.title}</h3>
+              <p className="mt-2 leading-7 text-slate-600">{selectedRoleContent.description}</p>
+              <Button
+                className="mt-5"
+                onClick={() => navigate(`/auth?view=signup&role=${selectedRole}`)}
+              >
+                {selectedRoleContent.action}
+              </Button>
             </div>
           </div>
         </section>

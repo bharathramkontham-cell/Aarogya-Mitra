@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Card, Field, inputClass, StateMessage } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import type { Role } from '../lib/types';
+import { RoleTabs } from '../components/RoleTabs';
 
 type AuthView = 'signin' | 'signup' | 'forgot';
 
@@ -20,6 +21,8 @@ function AuthSwitch() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { pathname } = useLocation();
   const queryView = searchParams.get('view');
+  const queryRole = searchParams.get('role');
+  const initialRole: Role = queryRole === 'caregiver' || queryRole === 'doctor' ? queryRole : 'patient';
   const [view, setView] = useState<AuthView>(
     pathname === '/signup' || queryView === 'signup'
       ? 'signup'
@@ -47,7 +50,7 @@ function AuthSwitch() {
         </Button>
       </div>
       {view === 'signin' && <SignIn />}
-      {view === 'signup' && <SignUp />}
+      {view === 'signup' && <SignUp initialRole={initialRole} />}
       {view === 'forgot' && <ForgotPassword />}
     </div>
   );
@@ -111,14 +114,14 @@ function SignIn() {
   );
 }
 
-function SignUp() {
+function SignUp({ initialRole }: { initialRole: Role }) {
   const navigate = useNavigate();
   const { signUp, signIn, backend, backendMode } = useAuth();
   const [form, setForm] = useState({
     email: '',
     password: '',
     full_name: '',
-    role: 'patient' as Role,
+    role: initialRole,
     phone: '',
     clinic_name: '',
     registration_no: '',
@@ -170,26 +173,43 @@ function SignUp() {
         <Field label="Password" htmlFor="signup-password" required hint="Use at least 8 characters.">
           <input id="signup-password" type="password" autoComplete="new-password" className={inputClass} value={form.password} onChange={(event) => setForm((value) => ({ ...value, password: event.target.value }))} minLength={8} required />
         </Field>
-        <Field label="I am a..." htmlFor="signup-role" required>
-          <select id="signup-role" className={inputClass} value={form.role} onChange={(event) => setForm((value) => ({ ...value, role: event.target.value as Role }))}>
-            <option value="patient">Patient</option>
-            <option value="caregiver">Caregiver</option>
-            <option value="doctor">Doctor</option>
-          </select>
-        </Field>
-        {form.role === 'doctor' && (
-          <>
-            <Field label="Phone number" htmlFor="signup-phone" required>
-              <input id="signup-phone" type="tel" autoComplete="tel" className={inputClass} value={form.phone} onChange={(event) => setForm((value) => ({ ...value, phone: event.target.value }))} required />
-            </Field>
-            <Field label="Clinic name" htmlFor="signup-clinic" required>
-              <input id="signup-clinic" className={inputClass} value={form.clinic_name} onChange={(event) => setForm((value) => ({ ...value, clinic_name: event.target.value }))} required />
-            </Field>
-            <Field label="Registration number" htmlFor="signup-reg" required>
-              <input id="signup-reg" className={inputClass} value={form.registration_no} onChange={(event) => setForm((value) => ({ ...value, registration_no: event.target.value }))} required />
-            </Field>
-          </>
-        )}
+        <div>
+          <p className="mb-2 text-sm font-semibold text-slate-700">Choose your account type</p>
+          <RoleTabs
+            value={form.role}
+            onChange={(role) => setForm((value) => ({ ...value, role }))}
+            idPrefix="signup"
+            ariaLabel="Choose your account type"
+          />
+        </div>
+        <div
+          id="signup-role-panel"
+          role="tabpanel"
+          aria-labelledby={`signup-role-tab-${form.role}`}
+          tabIndex={0}
+          className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4"
+        >
+          <p className="text-sm text-slate-600">
+            {form.role === 'patient'
+              ? 'Keep track of your medicines, reminders, and prescriptions.'
+              : form.role === 'caregiver'
+                ? 'Create a caregiver account to accept an invitation from a patient.'
+                : 'Create a doctor account to link patients and send prescriptions.'}
+          </p>
+          {form.role === 'doctor' && (
+            <>
+              <Field label="Phone number" htmlFor="signup-phone" required>
+                <input id="signup-phone" type="tel" autoComplete="tel" className={inputClass} value={form.phone} onChange={(event) => setForm((value) => ({ ...value, phone: event.target.value }))} required />
+              </Field>
+              <Field label="Clinic name" htmlFor="signup-clinic" required>
+                <input id="signup-clinic" className={inputClass} value={form.clinic_name} onChange={(event) => setForm((value) => ({ ...value, clinic_name: event.target.value }))} required />
+              </Field>
+              <Field label="Registration number" htmlFor="signup-reg" required>
+                <input id="signup-reg" className={inputClass} value={form.registration_no} onChange={(event) => setForm((value) => ({ ...value, registration_no: event.target.value }))} required />
+              </Field>
+            </>
+          )}
+        </div>
         {backendMode === 'demo' && <p className="text-xs text-slate-500">Demo mode uses fictional accounts and does not send email.</p>}
         {error && <StateMessage kind="error" title="Account creation failed">{error}</StateMessage>}
         {confirmationRequired && (
