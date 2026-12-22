@@ -8,6 +8,7 @@ This is a **student proof of concept**, not a medical device and not a replaceme
 
 ## Quick links
 
+- [Live app](https://aarogya-mitra-ten.vercel.app)
 - [Docs index](./docs/README.md)
 - [Requirements](./docs/REQUIREMENTS.md)
 - [Safety & Privacy](./docs/SAFETY_AND_PRIVACY.md)
